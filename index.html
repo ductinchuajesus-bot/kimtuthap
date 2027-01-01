@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Đội Kim Tự Tháp</title>
+<meta name="claude:search" content="A turn-based balance puzzle game in Vietnamese and English. Pick one of twelve cartoon animals, each holding a plank overhead in its own silly pose in a desert, green rice terraces or snowy peaks, and place numbered bricks to build a pyramid without tipping it over or breaking cracked bricks. A title screen shows the animals gathered around a golden-topped pyramid under animal-print lettering. Thirty levels that unlock in order, the next brick shown, undo, hint and one rescue. Waiting too long brings wind, or an avalanche in the snow, that tilts the pyramid, blows the character's pants away, and finally knocks it down. Characters cry out with funny lines and recorded animal sounds when about to fall, over a different original tune for each place, with volume sliders in the pause menu. Similar to a seesaw, stacking or tower balance game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{--ink:#3a1f2b;--paper:#fff6e3;--red:#e2433f;--sand:#f0b65c;--teal:#0d7f86}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:#2aa7a9;color:var(--ink);font:500 17px/1.4 "Baloo 2","Trebuchet MS",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;font-weight:700;color:var(--ink);border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible,.col:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn{background:var(--paper);border-radius:14px;padding:6px 14px;box-shadow:0 4px 0 #3a1f2b55}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #3a1f2b55}
+.btn:disabled{opacity:.5;cursor:default}
+.main{background:var(--red);color:#fff;font-size:22px;padding:10px 30px;box-shadow:0 5px 0 #97211f}
+[hidden]{display:none!important}
+#bg{position:fixed;inset:0;width:100%;height:100%}
+.scr{position:relative;height:100%;max-width:620px;margin:auto;padding:12px 16px;display:flex;flex-direction:column}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<svg id="bg" viewBox="0 0 800 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1b9aa3"/><stop offset=".72" stop-color="#ffdf9e"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h800v900H0z"/><circle cx="560" cy="520" r="74" fill="#fff3c4"/>
+<path d="M60 690 250 470 440 690z" fill="#e9a765"/><path d="M250 470 440 690H310z" fill="#d08a52"/>
+<path d="M420 700 545 560 670 700z" fill="#eeb776"/><path d="M545 560 670 700H590z" fill="#d99a60"/>
+<path d="M0 690q200-60 420-10t380-20v240H0z" fill="#e8a552"/><path d="M0 760q220-60 430 0t370-10v150H0z" fill="#f0b65c"/>
+<path d="M0 830q300 40 520-10t280 20v60H0z" fill="#dc9643"/></svg>
+
+<style>
+#home{align-items:center;gap:6px;padding-bottom:16px}
+#logo{width:100%;max-width:520px;flex:none;overflow:visible;font-family:"Baloo 2","Trebuchet MS",sans-serif;font-weight:800}
+#party{flex:1;min-height:0;width:100%;overflow:visible}
+#go{display:flex;gap:12px;width:100%;max-width:440px}#go .main{flex:1;padding:10px 12px;white-space:nowrap}#go #menu0{font-size:20px;padding:10px 20px}
+@keyframes hop{50%{transform:translateY(-7px)}}.hop{animation:hop 1.5s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}.rays{animation:spin 40s linear infinite}
+.list{display:grid;gap:10px}
+#chars{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#chars button{background:#ffe7b0;border-radius:14px;padding:3px 1px 4px;font-size:13px;line-height:1.1;overflow:hidden}
+#chars svg{display:block;width:100%;height:58px}
+#chars [aria-pressed=true]{background:#ffd23f;box-shadow:0 0 0 3px var(--red)}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#tabs button{background:#ffe7b0;border-radius:12px;padding:4px;font-size:14px;line-height:1.1}#tabs [aria-pressed=true]{background:var(--teal);color:#fff}
+#lv{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#lv button{background:#ffe7b0;border-radius:12px;padding:0;min-height:52px;font-size:20px;display:grid;place-items:center}
+#lv .done{background:#ffd23f}#lv .cur{background:var(--red);color:#fff}#lv button:disabled{background:#e3d8c2;cursor:default}
+</style>
+<main id="home" class="scr">
+<svg id="logo" viewBox="0 0 400 178" role="img"></svg>
+<svg id="party" viewBox="0 0 400 420" aria-hidden="true"></svg>
+<div id="go"><button class="btn" id="menu0">Menu</button><button class="btn main" id="play"></button></div>
+</main>
+
+<style>
+#game{gap:8px}
+.bar{display:flex;gap:8px;align-items:center}.bar .btn{padding:6px 12px;font-size:16px;white-space:nowrap}.bar b{flex:1;white-space:nowrap;text-align:center;font-size:20px;color:#fff;text-shadow:0 2px 0 #0b5f66}
+#hud{display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:16px;padding:6px 12px 6px 8px;line-height:1.15}
+#hud svg{display:block}#queue{display:flex;align-items:flex-end;gap:8px}#queue div{font-size:13px;text-align:center}#queue div svg{margin:2px auto 0}
+#meter{flex:1}#meter p{margin:0;display:flex;justify-content:space-between;gap:6px;font-weight:700;font-size:15px;white-space:nowrap}
+#meter p:last-child{font-size:13px;margin-top:6px}#wt{font-size:13px;background:var(--teal);color:#fff;border-radius:8px;padding:0 7px}
+.track{position:relative;height:10px;margin-top:3px;border-radius:5px;background:linear-gradient(90deg,#e2433f 0 12%,#ffd23f 12% 30%,#58b368 30% 70%,#ffd23f 70% 88%,#e2433f 88%)}
+#wind{position:fixed;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .8s}#wind.w1{opacity:.45}#wind.w2{opacity:1}
+#wind i{position:absolute;left:0;width:150px;height:22px;animation:blow 2.6s linear infinite}#wind.w2 i{animation-duration:1.3s}
+#wind.w3{opacity:1}#wind.w3 i{animation-duration:.7s}
+#stage{overflow:visible}.fly{transform-box:fill-box;transform-origin:center;animation:fly 2.6s ease-in forwards}@keyframes fly{12%{transform:translate(0,-30px) rotate(-12deg)}100%{transform:translate(calc(var(--d)*420px),-300px) rotate(calc(var(--d)*620deg))}}
+#msg.hot{background:var(--red);color:#fff;font-size:20px}
+#amb{position:fixed;inset:0;overflow:hidden;pointer-events:none}#amb i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.85;animation:snow linear infinite}@keyframes snow{to{transform:translate(40px,104vh)}}
+#wind.snow i{width:auto;height:auto;animation-name:tumble;animation-duration:2.4s}#wind.snow.w3 i{animation-duration:1.1s}
+@keyframes tumble{from{transform:translate(-60px,-30vh) rotate(0)}to{transform:translate(104vw,46vh) rotate(620deg)}}
+.rum{animation:sh .2s infinite}
+#ava{position:fixed;left:-12%;width:124%;bottom:0;height:50%;pointer-events:none;display:none}#ava svg{width:100%;height:100%;display:block}
+#ava.on{display:block;animation:slide 1.15s cubic-bezier(.2,.6,.3,1) both}@keyframes slide{from{transform:translateX(calc(var(--d)*-125%))}to{transform:none}}
+.pop{animation:popup .5s 1.25s cubic-bezier(.3,1.6,.5,1) both}@keyframes popup{from{transform:translateY(110px)}to{transform:none}}
+#wind.l{transform:scaleX(-1)}@keyframes blow{from{transform:translateX(-180px)}to{transform:translateX(105vw)}}
+@media (prefers-reduced-motion:reduce){#wind i:nth-child(odd){left:60%}}
+#pin{position:absolute;top:-4px;width:8px;height:18px;margin-left:-4px;border-radius:4px;background:var(--ink);transition:left .4s}
+#stage{flex:1;min-height:0;width:100%;touch-action:manipulation}
+.col{cursor:pointer;outline:none}.col:hover .slot{fill:#fff8}
+#msg{position:relative;z-index:2;margin-bottom:6px;min-height:56px;display:grid;place-items:center;line-height:1.2;text-align:center;font-weight:700;background:#fff6e3;border-radius:12px;padding:3px 10px}
+#msg.say{background:#fff;border:3px solid var(--ink);font-size:18px;animation:pop .25s ease-out}
+#msg.say::before{content:"";position:absolute;top:-12px;left:50%;margin-left:-8px;width:16px;height:16px;background:#fff;border:solid var(--ink);border-width:3px 0 0 3px;transform:rotate(45deg)}
+@keyframes pop{from{transform:scale(.8)}70%{transform:scale(1.05)}}
+.card .quote{font-weight:700;font-size:19px;color:#b02a27;line-height:1.25}
+.two{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.two .btn{padding:6px 4px;font-size:16px}
+.vol{display:grid;grid-template-columns:1fr auto;text-align:left;font-weight:700;background:#ffeec7;border-radius:14px;padding:8px 14px 4px}
+.vol input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--red);font-size:16px}
+#menu{display:flex;align-items:center;gap:7px}
+.brk{transition:transform .9s cubic-bezier(.5,0,.9,.6)}
+@keyframes drop{from{transform:translateY(-120px)}}.new{animation:drop .3s ease-in}
+@keyframes sh{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}.shake{animation:sh .18s infinite}
+#ov{position:fixed;inset:0;background:#3a1f2b88;display:grid;place-items:center;padding:20px}
+.card{background:var(--paper);border-radius:24px;padding:20px;max-width:400px;width:100%;max-height:92vh;overflow-y:auto;text-align:center;display:grid;gap:10px}
+.card h2{margin:0;font-size:32px;line-height:1.05;font-weight:800}.card p{margin:0}.card>svg{display:block;margin:auto}.card .btn:not(.main){background:#ffe0a3}
+.card ul{margin:0;padding-left:20px;text-align:left}.card li{margin:6px 0}
+</style>
+<main id="game" class="scr" hidden>
+<div class="bar"><button class="btn" id="undo"></button><button class="btn" id="hint"></button><b id="ttl"></b><button class="btn" id="menu"></button></div>
+<div id="hud"><div id="queue"></div>
+<div id="meter"><p><span id="ml"></span><span id="wt" hidden></span><span id="mr"></span></p><div class="track"><i id="pin"></i></div><p><span id="mm"></span><span id="left"></span></p></div></div>
+<svg id="stage" viewBox="0 100 400 412" preserveAspectRatio="xMidYMax meet"></svg>
+<div id="msg" role="status"></div>
+</main>
+<div id="amb" aria-hidden="true"></div><div id="wind" aria-hidden="true"></div><div id="ava" aria-hidden="true"></div>
+<div id="ov" hidden><div class="card" role="dialog" aria-modal="true" id="card"></div></div>
+
+<script>
+/* ---- Luật chơi / rules (pure functions) ----
+ half = số ô mỗi bên; cột c có x=c-half, cao tối đa half-|x|+1
+ T = tổng (nặng × khoảng cách), âm là trái. rem[c] = sức chịu còn lại của cột */
+const LEVELS=[
+ {half:1,L:4,max:4,cr:0},{half:2,L:6,max:4,cr:0},{half:2,L:5,max:5,cr:0},{half:2,L:5,max:5,cr:1},{half:2,L:4,max:6,cr:2},
+ {half:3,L:8,max:5,cr:0},{half:3,L:7,max:6,cr:1},{half:3,L:6,max:6,cr:2},{half:3,L:6,max:7,cr:3},{half:3,L:5,max:8,cr:4}];
+// màn 11-30: [chiều cao cột từ giữa ra, lệch tối đa, gạch nặng nhất, số gạch nứt]
+const A5=[5,3,2,1],B5=[5,4,2,1],C5=[5,4,3,1],D5=[5,4,3,2],E6=[6,4,3,2],F6=[6,5,3,2];
+[[A5,8,6,2],[A5,7,6,2],[B5,8,6,2],[B5,7,6,3],[B5,7,7,3],[B5,6,7,3],[C5,8,7,3],[C5,7,7,4],[C5,7,8,4],[C5,6,8,4],
+ [C5,8,8,4],[D5,9,8,4],[D5,8,8,4],[D5,8,8,5],[D5,7,8,5],[E6,8,8,5],[E6,7,8,5],[E6,7,8,6],[F6,8,8,6],[F6,7,8,6]].forEach(([H,L,max,cr])=>LEVELS.push({half:3,H,L,max,cr}));
+LEVELS.forEach(l=>{l.H=l.H||Array.from({length:l.half+1},(_,d)=>l.half-d+1);l.n=l.H.reduce((a,h,d)=>a+(d?2*h:h),0)});
+const colMax=(lv,c)=>lv.H[Math.abs(c-lv.half)];
+function fresh(half){return{h:Array(2*half+1).fill(0),rem:Array(2*half+1).fill(99),T:0}}
+function step(st,b,c,lv,wind=0){ // wind: gió đang đẩy, chỉ tính cho viên này
+  // -> {st, fail}
+  const h=[...st.h],rem=[...st.rem];let fail=null;
+  if(h[c]>=colMax(lv,c))return null;
+  if(rem[c]<b.w)fail='crush';
+  h[c]++;rem[c]=Math.min(rem[c]-b.w,b.cap||99);
+  const T=st.T+b.w*(c-lv.half);
+  if(!fail&&Math.abs(T+wind)>lv.L)fail='tilt';
+  return{st:{h,rem,T},fail};
+}
+// quá nhiều nhánh thì dừng: solve.cut=true nghĩa là chưa chắc hết đường
+function solve(seq,i,st,lv,wind=0,bad){
+  if(!bad){bad=new Set();solve.cut=false} // trả về danh sách cột, hoặc null
+  if(i===seq.length)return[];
+  const k=i+'|'+st.h+'|'+st.rem+'|'+st.T;if(bad.has(k))return null;if(bad.size>25000){solve.cut=true;return null}
+  const cs=st.h.map((_,c)=>c).filter(c=>st.h[c]<colMax(lv,c))
+   .map(c=>[c,step(st,seq[i],c,lv,wind)]).filter(a=>!a[1].fail).map(a=>[...a,risk(a[1].st,lv)]).sort((a,b)=>a[2]-b[2]);
+  for(const[c,r]of cs){const s=solve(seq,i+1,r.st,lv,0,bad);if(s)return[c,...s]}
+  bad.add(k);return null;
+}
+function tryMake(lv){ // dựng ngược từ một lời giải nên luôn thắng được
+  let st=fresh(lv.half);const seq=[],n=lv.n,cols=[],R=k=>Math.floor(Math.random()*k);
+  while(seq.length<n){
+    const o=[];
+    st.h.forEach((q,c)=>{if(q<colMax(lv,c))for(let w=1;w<=lv.max;w++)if(Math.abs(st.T+w*(c-lv.half))<=lv.L)for(let j=0;j<w;j++)o.push([c,w])});
+    if(!o.length)return null;
+    const[c,w]=o[R(o.length)],b={w};seq.push(b);cols.push(c);st=step(st,b,c,lv).st;
+  }
+  const load=seq.map((b,i)=>seq.reduce((a,q,j)=>a+(j>i&&cols[j]===cols[i]?q.w:0),0));
+  const can=load.map((l,i)=>i).filter(i=>load[i]>0).sort(()=>Math.random()-.5).slice(0,lv.cr);
+  can.forEach(i=>seq[i].cap=load[i]+R(2));
+  return seq;
+}
+function luck(seq,lv,n=40){let win=0; // tỉ lệ thắng khi chơi cẩu thả
+  for(let k=0;k<n;k++){let st=fresh(lv.half),ok=1;
+    for(const b of seq){const o=st.h.map((_,c)=>step(st,b,c,lv)).filter(r=>r&&!r.fail);if(!o.length){ok=0;break}st=o[Math.floor(Math.random()*o.length)].st}
+    win+=ok}return win/n}
+// chấm điểm thế tháp: càng nhỏ càng an toàn (cân bằng, chưa đè gạch nứt, cột giữa lên trước)
+const risk=(q,l)=>{let v=Math.abs(q.T)-(colMax(l,l.half)-q.h[l.half])*.5;
+  for(let c=0;c<q.h.length;c++){const f=colMax(l,c)-q.h[c];if(f&&q.rem[c]<99)v+=(8-Math.min(8,q.rem[c]/f))*.35}return v};
+function careful(s,l){ // người chơi cẩn thận, chỉ thấy trước 1 viên: có thắng không?
+  let st=fresh(l.half);
+  for(let i=0;i<s.length;i++){let best=null,bv=1e9;
+    for(let c=0;c<st.h.length;c++){const a=step(st,s[i],c,l);if(!a||a.fail)continue;let v=risk(a.st,l);
+      if(s[i+1]){let m=50;for(let d=0;d<st.h.length;d++){const z=step(a.st,s[i+1],d,l);if(z&&!z.fail)m=Math.min(m,risk(z.st,l))}v=v*.4+m}
+      if(v<bv){bv=v;best=a}}
+    if(!best)return false;st=best.st}
+  return true}
+// chỉ nhận ván mà người cẩn thận thắng được, rồi lấy ván khó nhất trong 3 ván đó
+function make(lv){let best=null,bs=9,ok=0,any=null;
+  for(let k=0;k<150&&ok<3;k++){const s=tryMake(lv);if(!s)continue;any=s;if(!careful(s,lv))continue;ok++;const d=luck(s,lv,20);if(d<bs){bs=d;best=s}}
+  return best||any||make(lv)}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const TX={
+vi:{title:'Đội Kim Tự Tháp',sub:'Chọn người đội tháp, rồi xếp gạch sao cho đừng nghiêng.',play:'Chơi',menu:'Thoát',how:'Cách chơi',again:'Chơi lại',lvl:'Màn',now:'Đang cầm',next:'Sắp tới',left:'Còn',
+ undo:'Lùi',hint:'Gợi ý',on:'Tiếng: bật',off:'Tiếng: tắt',L:'Trái',R:'Phải',lim:'Chênh lệch',rest:n=>`Còn ${n} viên`,aud:'Âm thanh',mc:'Chọn nhân vật',ml:'Màn chơi',lg:'Ngôn ngữ: Tiếng Việt',bk:'Quay lại',lock:'đang khóa',ltip:'Qua màn này để mở màn sau.',un:'Đã mở hết màn để thử',re:'Đã khóa màn lại',fin:'Xong',pause:'Tạm dừng',go:'Chơi tiếp',mus:'Nhạc nền',fx:'Tiếng thú và gạch',mt:'Tắt',wind:'Gió',w0:'Gió sắp nổi, đặt gạch nhanh nào!',w1:(d,n)=>`Gió thổi! Tháp bị đẩy sang ${d<0?'trái':'phải'} ${n}.`,w2:'Gió lướt qua, tháp vẫn đứng vững. Hú hồn!',w3:(n,w)=>`${w} tới! Đặt gạch mau, còn ${n} giây!`,wind_:'Gió cuốn sập!',windp:w=>`Nghĩ lâu quá, ${w.toLowerCase()} thổi sập cả kim tự tháp.`,bal:'Vẫn đứng vững. Đặt viên tiếp theo đi.',
+ m0:'Chạm một cột để ngắm chỗ đặt.',m1:'Chạm lần nữa để đặt gạch.',m2:'Hơi nghiêng rồi đó!',m3:'Sắp té rồi! Cân lại mau!',mh:'Thử đặt vào ô đang sáng xem.',mx:'Thế này hết cách thắng rồi. Lùi lại đi.',
+ win:'Xong kim tự tháp!',winp:'Đứng vững như bàn thạch.',nx:'Màn tiếp',all:'Bạn đã qua cả 30 màn!',neww:w=>`Mở cảnh mới: ${w}!`,
+ tilt:'Té nhào!',tiltp:(d,l)=>`Bên ${d<0?'trái':'phải'} nặng hơn ${Math.abs(d)}, tháp chỉ chịu lệch ${l}.`,
+ crush:'Bẹp dí!',crushp:'Viên gạch nứt không chịu nổi sức nặng bên trên.',save:'Cứu một lần',retry:'Thử lại từ đầu',ok:'Hiểu rồi',
+ rules:['Đặt lần lượt từng viên cho đầy kim tự tháp. Bạn thấy trước 1 viên sắp tới.','Sức kéo = số trên gạch × số ô cách giữa. Viên 3 ở ô số 2 kéo 6.','Lấy tổng bên trái so với bên phải. Chênh lệch 2/6 nghĩa là đang lệch 2, vượt quá 6 là té.','Gạch nứt có số đỏ: phần gạch đè lên nó không được nặng hơn số đó.','Nghĩ lâu quá là gió nổi lên: đẩy lệch tháp, thổi bay quần, rồi cuốn sập luôn. Trên núi tuyết thì là tuyết lở. Đặt gạch hoặc bấm Gợi ý là yên.']},
+en:{title:'Pyramid Porter',sub:'Pick who holds it up, then stack the bricks without tipping.',play:'Play',menu:'Exit',how:'How to play',again:'Restart',lvl:'Level',now:'Holding',next:'Up next',left:'Left',
+ undo:'Undo',hint:'Hint',on:'Sound: on',off:'Sound: off',L:'Left',R:'Right',lim:'Tilt',rest:n=>`${n} brick${n>1?'s':''} left`,aud:'Audio',mc:'Characters',ml:'Levels',lg:'Language: English',bk:'Back',lock:'locked',ltip:'Clear a level to open the next.',un:'All levels open for testing',re:'Levels locked again',fin:'Done',pause:'Paused',go:'Resume',mus:'Music',fx:'Animals and bricks',mt:'Off',wind:'Wind',w0:'Wind is coming, place your brick!',w1:(d,n)=>`Gust! It pushes ${n} to the ${d<0?'left':'right'}.`,w2:'The wind blew past. Phew!',w3:(n,w)=>`${w}! Place a brick, ${n}s left!`,wind_:'Blown away!',windp:w=>`You thought too long and the ${w.toLowerCase()} took the pyramid.`,bal:'Still steady. Place the next brick.',
+ m0:'Tap a column to aim your brick.',m1:'Tap again to place it.',m2:'Leaning a little!',m3:'About to fall! Balance it!',mh:'Try the glowing spot.',mx:'No way to win from here. Undo a step.',
+ win:'Pyramid complete!',winp:'Steady as a rock.',nx:'Next level',all:'You cleared all 30 levels!',neww:w=>`New place unlocked: ${w}!`,
+ tilt:'Toppled!',tiltp:(d,l)=>`The ${d<0?'left':'right'} side pulls ${Math.abs(d)} more. The limit is ${l}.`,
+ crush:'Squashed!',crushp:'The cracked brick could not carry the weight above it.',save:'Rescue once',retry:'Try again',ok:'Got it',
+ rules:['Place bricks one by one to fill the pyramid. You can see 1 brick ahead.','Pull = number on the brick × spaces from the middle. A 3 on spot 2 pulls 6.','Compare the left total with the right. Tilt 2/6 means you are off by 2. Go past 6 and it falls.','Cracked bricks show a red number: the bricks on top must not weigh more than that.','Think too long and the wind tilts the tower, steals your pants, then knocks it all down. In the snowy peaks it is an avalanche. Place a brick or use a hint to calm things down.']}};
+// [tên Việt, tên Anh, file tiếng trong thư mục au/]
+const CH=[['Voi Bự','Big Ellie','voi'],['Ếch Ộp','Froggy','ech'],['Dê Núi','Billy Goat','de'],['Gấu Nâu','Brown Bear','gau'],['Khỉ Nhây','Cheeky Monkey','khi'],['Sói Xám','Grey Wolf','soi'],
+['Bò Sữa','Dairy Cow','bo'],['Heo Ú','Plump Pig','heo'],['Ngựa Nâu','Brown Horse','ngua'],['Gà Trống','Proud Rooster','ga'],['Hổ Con','Tiger Cub','ho'],['Mèo Mướp','Tabby Cat','meo']];
+const CRY={vi:['Ré ré','Ộp ộp','Be he he','Gừ gừ','Khẹc khẹc','Hú uuu','Ùm bò','Éc éc','Hí hí hí','Ò ó o','Gràooo','Meo meo'],
+en:['Toot toot','Ribbit','Meh-eh-eh','Grrr','Ooh ooh','Awooo','Moo','Oink oink','Neigh','Cock-a-doodle','Roar','Meow']};
+const SAY={vi:{worry:['Hơi mỏi tay rồi nha!','Sao thấy nghiêng nghiêng ta?','Từ từ thôi bạn ơi!','Nhẹ tay chút xíu đi mà!','Bên này nặng hơn rồi nè!'],
+ panic:['Cứu tui, sắp té rồi!','Run chân quá trời ơi!','Bên kia, đặt bên kia kìa!','Tui còn chưa ăn cơm mà!','Đừng bỏ tui nha!','Má ơi, nghiêng quá rồi!'],
+ tilt:['Á á á, té rồi!','Tui bay đây…!','Ui da, ê cái mông!','Đã nói nghiêng rồi mà!','Bắt tui lại với!'],
+ crush:['Bẹp như bánh tráng rồi!','Ai tắt đèn vậy?','Nặng… quá… đi…','Tui thành cái mền rồi!','Gạch nứt mà cũng đè hả?'],
+ bare:['Á, cái quần của tui!','Đừng có nhìn nha!','Quay mặt đi chỗ khác!','Trời ơi, mắc cỡ quá!','Ai lượm giùm cái quần với!'],
+ wind:['Gió ơi là gió!','Mất quần rồi mất luôn tháp!','Nghĩ gì mà lâu dữ vậy!'],
+ win:['Đứng vững luôn!','Tui giỏi ghê chưa!','Xong rồi, đi ăn thôi!']},
+en:{worry:['My arms are getting tired!','Is it me or are we leaning?','Easy does it, friend!','Gently, pretty please!','This side feels heavy!'],
+ panic:['Help, I am going to fall!','My knees are shaking!','Other side! Other side!','But I have not had dinner!','Do not leave me like this!','Whoa, way too tilted!'],
+ tilt:['Aaaah, down I go!','I can fly! Oh, I cannot!','Ouch, my poor bottom!','I told you it was leaning!','Somebody catch me!'],
+ crush:['I am a pancake now!','Who turned off the lights?','So… very… heavy…','I make a lovely rug!','That brick was cracked!'],
+ bare:['Hey, my pants!','Do not look!','Turn around, please!','This is so embarrassing!','Somebody catch those pants!'],
+ wind:['Stupid wind!','First my pants, now my pyramid!','What took you so long?'],
+ win:['Rock solid!','Look how strong I am!','All done, snack time!']}};
+let AC,FX,MU,MS=0,said='',last='',vn,tok=0;const BUF={};
+const ac=()=>{AC=AC||new(window.AudioContext||webkitAudioContext)({latencyHint:'balanced'});if(!FX){FX=AC.createGain();MU=AC.createGain();FX.connect(AC.destination);MU.connect(AC.destination);levels()}
+  if(!document.hidden)AC.resume();return AC},
+levels=()=>{if(!FX)return;FX.gain.setTargetAtTime((P.sv/100)**1.5,AC.currentTime,.03);MU.gain.setTargetAtTime((P.mv/100)**1.5*.8,AC.currentTime,.05)};
+// mỗi cảnh một bản nhạc [file, số giây của vòng lặp]; đổi cảnh thì nhạc cũ nhỏ dần, nhạc mới lớn dần
+const SONG=[['nhac',40],['nhac-lua',48],['nhac-tuyet',43.2]];let want=-1;
+async function music(w=wNow){if(w===want)return;want=w;const b=await load(SONG[w][0]);if(want!==w)return;if(!b){want=-1;return}
+  const c=ac(),T=c.currentTime,n=c.createBufferSource(),g=c.createGain();n.buffer=b;n.loop=true;n.loopEnd=Math.min(b.duration,SONG[w][1]);
+  if(MS){const o=MS;o.g.gain.cancelScheduledValues(T);o.g.gain.setValueAtTime(o.g.gain.value,T);o.g.gain.linearRampToValueAtTime(0,T+1.2);o.n.stop(T+1.3)}
+  g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(1,T+(MS?1.6:.3));n.connect(g).connect(MU);n.start(T);MS={n,g}}
+addEventListener('pointerup',()=>{ac();music()});addEventListener('keyup',()=>{ac();music()});
+document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume()});
+const load=n=>BUF[n]=BUF[n]||fetch(`au/${n}.mp3`).then(q=>{if(!q.ok)throw 0;return q.arrayBuffer()}).then(b=>ac().decodeAudioData(b)).catch(()=>{delete BUF[n]});
+async function cry(k,wait=.1){ // tiếng thú thật; té và bị đè thì kéo tụt giọng
+  if(!P.sv)return;const me=++tok;try{const c=ac(),at=c.currentTime+wait,b=await load(CH[P.ch][2]+(k==='win'?'-win':'-cry'));if(!b||me!==tok)return;
+  try{vn?.stop()}catch{}const n=c.createBufferSource(),g=c.createGain(),t=Math.max(at,c.currentTime+.02);n.buffer=b;g.gain.value=k==='worry'?.6:1;
+  const v=n.playbackRate;v.value=k==='panic'||k==='bare'?1.15:1;
+  if(k==='tilt'||k==='wind'){v.setValueAtTime(1.2,t);v.linearRampToValueAtTime(.6,t+b.duration*1.15)}
+  if(k==='crush'){v.setValueAtTime(1.4,t);v.linearRampToValueAtTime(.5,t+b.duration*.9)}
+  n.connect(g).connect(FX);n.start(t);vn=n}catch{}}
+function say(k){const a=(k==='wind'&&WORLD[wNow].tx?.[P.lang].say||SAY[P.lang][k]).filter(x=>x!==last);last=a[Math.floor(Math.random()*a.length)];said=`${CRY[P.lang][P.ch]}! ${last}`;
+  const m=$('msg');m.textContent=said;m.className='';void m.offsetWidth;m.className='say';cry(k,k==='win'?.6:.1)}
+let P={lang:(navigator.languages||[navigator.language]).some(l=>/^vi/i.test(l))?'vi':'en',ch:0,lv:0,done:[],mv:40,sv:100,seen:false};
+try{P={...P,...JSON.parse(localStorage.getItem('pyramid')||'{}')}}catch{}
+if(P.v!==2){P.v=2;P.ch=0}if(!CH[P.ch])P.ch=0;
+const keep=()=>{try{localStorage.setItem('pyramid',JSON.stringify(P))}catch{}};
+let G=null,busy=false,sel=-1,glow=-1,cur=0,raf=0;
+const t=k=>TX[P.lang][k];
+
+/* ---- Khung cảnh: cứ 10 màn một cảnh ---- */
+const WORLD=[{vi:'Sa mạc',en:'Desert',st:{vi:'Bão cát',en:'Sandstorm'}},{vi:'Ruộng lúa',en:'Rice fields',st:{vi:'Cơn giông',en:'Thunderstorm'}},{vi:'Núi tuyết',en:'Snowy peaks',st:{vi:'Tuyết lở',en:'Avalanche'},
+ tx:{vi:{wind:'Tuyết',w0:'Núi rung rồi, coi chừng tuyết lở!',w1:(d,n)=>`Tuyết rơi trúng bên ${d<0?'trái':'phải'}, nặng thêm ${n}!`,w2:'Tuyết trượt qua một bên. Hú hồn!',wind_:'Tuyết lở vùi luôn!',windp:()=>'Nghĩ lâu quá, tuyết trên núi lở xuống vùi cả kim tự tháp.',
+   say:['Lạnh… quá… đi…!','Đào tui lên với!','Tui thành cây kem rồi!']},
+  en:{wind:'Snow',w0:'The mountain is shaking, watch out!',w1:(d,n)=>`Snow landed on the ${d<0?'left':'right'}: ${n} more!`,w2:'The snow slid past. Phew!',wind_:'Buried in snow!',windp:()=>'You thought too long and an avalanche buried the pyramid.',
+   say:['So… very… cold…!','Dig me out, please!','I am an ice cream now!']}}}];
+const tw=k=>WORLD[wNow].tx?.[P.lang][k]??t(k);
+const wOf=n=>Math.floor(n/10);let tab=wOf(P.lv),wNow=0;
+const sky=(a,b,q=.75)=>`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="${q}" stop-color="${b}"/></linearGradient></defs><path fill="url(#sky)" d="M0 0h800v900H0z"/>`;
+const hill=(cx,cy,rx,ry,n,cs)=>Array.from({length:n},(_,i)=>{const X=rx*(1-i/(n+.6)),Y=ry*(1-i/(n+1)),y=cy-i*27;
+  return`<path d="M${cx-X} ${y}A${X} ${Y} 0 0 1 ${cx+X} ${y}V${y+30}H${cx-X}z" fill="#5b8a34"/><path d="M${cx-X} ${y}A${X} ${Y} 0 0 0 ${cx+X} ${y}V${y+13}A${X} ${Y} 0 0 1 ${cx-X} ${y+13}z" fill="#4d7a2d"/><ellipse cx="${cx}" cy="${y}" rx="${X}" ry="${Y}" fill="${cs[i%cs.length]}"/><path d="M${cx-X*.96} ${y+Y*.28}A${X} ${Y} 0 0 0 ${cx+X*.96} ${y+Y*.28}" fill="none" stroke="#f3f7bd" stroke-width="3"/>`}).join('');
+const pine=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M-5 0h10v14H-5z" fill="#5a3b2e"/>${[0,1,2].map(i=>`<path d="M${-38+i*9} ${-i*26}L0 ${-52-i*26} ${38-i*9} ${-i*26}z" fill="#1f5a63"/><path d="M${-15+i*3} ${-32-i*26}L0 ${-52-i*26} ${15-i*3} ${-32-i*26}Q7 ${-26-i*26} 0 ${-33-i*26}T${-15+i*3} ${-32-i*26}z" fill="#f4f9ff"/>`).join('')}</g>`;
+const peak=(x,y,w,h,a,b)=>`<path d="M${x-w} ${y}L${x} ${y-h} ${x+w} ${y}z" fill="${a}"/><path d="M${x} ${y-h}L${x+w} ${y}H${x+w*.18}L${x-w*.05} ${y-h*.45} ${x+w*.1} ${y-h*.62}z" fill="${b}"/><path d="M${x-w*.27} ${y-h*.73}L${x} ${y-h} ${x+w*.27} ${y-h*.73} ${x+w*.13} ${y-h*.77} ${x+w*.04} ${y-h*.64} ${x-w*.08} ${y-h*.76} ${x-w*.16} ${y-h*.68}z" fill="#f4f9ff"/>`;
+const SCENE=[$('bg').innerHTML,
+ ()=>sky('#2f8fb8','#fff0bd',.7)+`<circle cx="300" cy="470" r="60" fill="#fffbe0"/><path d="M0 640Q90 470 210 560T420 500 620 540 800 470V900H0z" fill="#8fc1b4"/><path d="M0 680Q140 560 300 620T560 580 800 600V900H0z" fill="#6fa98c"/><path d="M0 610q200-26 420 0t380-10v34q-200 20-400 0T0 640z" fill="#ffffff55"/>`
+  +hill(640,770,330,62,6,['#a9cf5a','#8abf4a','#d8d660','#7fb648'])+hill(205,800,330,66,6,['#8abf4a','#c4d95c','#a9cf5a','#e0d45e'])
+  +`<g transform="translate(248 655)"><path d="M-34 0v-24M-12 0v-24M12 0v-24M34 0v-24" stroke="#5a3b2e" stroke-width="5"/><path d="M-40 -52h80v30h-80z" fill="#a86a3c"/><path d="M-8 -46h16v24H-8z" fill="#5a3b2e"/><path d="M-56 -48Q-26 -62 -14 -92H14Q26 -62 56 -48z" fill="#d9a441"/><path d="M14 -92Q26 -62 56 -48H8z" fill="#b98330"/></g>`
+  +`<g stroke="#4b7f35" stroke-width="7" fill="none" stroke-linecap="round"><path d="M598 640Q604 560 590 500M614 640Q626 570 632 520"/></g>`+[[590,500,-1],[592,520,1],[632,520,1],[628,545,-1],[596,560,-1]].map(([x,y,d])=>`<path d="M${x} ${y}q${d*26} -18 ${d*54} 6q${-d*28} -2 ${-d*54} -6zM${x} ${y}q${d*14} 8 ${d*36} 34q${-d*28} -10 ${-d*36} -34z" fill="#5f9a3c"/>`).join('')
+  +`<path d="M0 800q200-40 420 0t380-14v114H0z" fill="#79b043"/><path d="M0 850q260-26 480 4t320-8v54H0z" fill="#64993a"/>`+Array.from({length:26},(_,i)=>`<path d="M${i*32+6} ${836+(i*37)%46}q-3-16-9-20m9 20q0-16 2-24m-2 24q4-14 11-18" stroke="#c4d95c" stroke-width="3" fill="none" stroke-linecap="round"/>`).join(''),
+ ()=>sky('#2a5a9c','#ffc9c4',.74)+`<circle cx="545" cy="430" r="52" fill="#fff3e6"/>`+peak(110,740,240,300,'#7fa0cf','#6485b8')+peak(690,740,250,330,'#7fa0cf','#6485b8')+peak(300,760,230,330,'#5f82b8','#4a6b9f')+peak(520,770,200,240,'#5577ad','#426395')
+  +pine(215,762,.9)+pine(170,776,1.15)+pine(585,764,1)+pine(640,780,1.25)+pine(700,770,.95)+pine(110,770,.9)
+  +`<path d="M0 742q180-40 400 4t400-10v164H0z" fill="#e8f1fb"/><path d="M0 800q240-34 460 4t340-8v104H0z" fill="#f8fcff"/><path d="M0 852q280-24 500 6t300-6v48H0z" fill="#d3e2f2"/>`
+  +`<g transform="translate(572 812) scale(.8)"><ellipse cy="4" rx="46" ry="7" fill="#b9cde4"/><circle cy="-26" r="32" fill="#fff"/><path d="M8 -57A32 32 0 0 1 4 6Q28 -24 8 -57z" fill="#d3e2f2"/><circle cy="-74" r="22" fill="#fff"/><path d="M0 -74l26 5-26 5z" fill="#ee7f35"/><circle cx="-7" cy="-81" r="3" fill="#2b1520"/><circle cx="8" cy="-81" r="3" fill="#2b1520"/><path d="M-20 -58Q0 -46 20 -58V-50Q0 -38 -20 -50z" fill="#e2433f"/><path d="M-30 -34l-26-16M30 -34l26-18" stroke="#5a3b2e" stroke-width="4" stroke-linecap="round"/></g>`];
+function scene(w){if(w===wNow&&$('wind').innerHTML)return;wNow=w;if(AC)music(w);$('bg').innerHTML=w?SCENE[w]():SCENE[0];
+  document.body.style.background=['#2aa7a9','#2f8fb8','#2a5a9c'][w];
+  $('amb').innerHTML=w===2?Array.from({length:16},(_,i)=>`<i style="left:${(i*61)%100}%;width:${4+i%4*2}px;height:${4+i%4*2}px;animation-duration:${9+i%5*2}s;animation-delay:${-i*1.7}s"></i>`).join(''):'';
+  const bit=[(x,y,j)=>`<circle cx="${x}" cy="${y}" r="${2+j%2}" fill="#fff0c2"/>`,(x,y,j)=>`<path d="M${x-8} ${y}q8 -8 16 0q-8 7 -16 0z" fill="${j%2?'#d8d660':'#5f9a3c'}" transform="rotate(${j*50} ${x} ${y})"/>`,(x,y,j)=>`<circle cx="${x}" cy="${y}" r="${3+j%3}" fill="#fff"/>`][w];
+  $('wind').innerHTML=w===2?Array.from({length:13},(_,i)=>{const z=14+(i*11)%30;return`<i style="top:${(i*23)%80}%;animation-delay:${-i*.41}s"><svg viewBox="0 0 40 40" width="${z}" height="${z}"><circle cx="20" cy="20" r="19" fill="#fff"/><path d="M34 8A19 19 0 0 1 8 35Q30 34 34 8z" fill="#c3d6ec"/><path d="M10 14q5-6 11-5" stroke="#dbe7f5" stroke-width="3" fill="none" stroke-linecap="round"/></svg></i>`}).join(''):[8,17,29,38,47,58,66,75,84].map((y,i)=>`<i style="top:${y}%;animation-delay:${-i*.77}s"><svg viewBox="0 0 150 22" width="150" height="22">${i%3?`<path d="M2 14H${90+i*4}q16 0 14-8t-13-3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`:[9,34,60,90,125].map((x,j)=>bit(x,5+(j*7)%13,j)).join('')}</svg></i>`).join('')}
+
+/* ---- Nhân vật ---- */
+function face(m,gap,y,r){
+  const e=s=>{const x=s*gap;
+    if(m==='dizzy')return`<path d="M${x-r} ${y-r}l${2*r} ${2*r}m0 ${-2*r}l${-2*r} ${2*r}" stroke="#2b1520" stroke-width="3.5" stroke-linecap="round"/>`;
+    if(m==='happy')return`<path d="M${x-r} ${y+2}q${r} ${-r*1.8} ${2*r} 0" fill="none" stroke="#2b1520" stroke-width="3.5" stroke-linecap="round"/>`;
+    const R=m==='panic'?r*1.35:r;return`<circle cx="${x}" cy="${y}" r="${R}" fill="#fff"/><circle cx="${x+LK*2}" cy="${y-(m==='ok'?2:0)}" r="${m==='panic'?R*.35:R*.58}" fill="#2b1520"/>`+
+     (m==='ok'?'':`<path d="M${x-s*r} ${y-R-3}l${s*2*r} ${-5}" stroke="#2b1520" stroke-width="3" stroke-linecap="round" transform="rotate(${s*28} ${x} ${y-R-3})"/>`)};
+  return e(-1)+e(1)+(m==='worry'||m==='panic'?`<path d="M34 -132q-7 10 0 13q7-3 0-13z" fill="#7fe0ff"/>`:'')+(m==='panic'?`<path d="M-38 -140q-7 10 0 13q7-3 0-13z" fill="#7fe0ff"/>`:'')};
+const mouth=(m,y,w=9)=>m==='ok'?`<path d="M${-w} ${y}q${w} 6 ${2*w} 0" fill="none" stroke="#2b1520" stroke-width="3" stroke-linecap="round"/>`:m==='happy'?`<path d="M${-w} ${y-2}h${2*w}q${-w} ${w*2} ${-2*w} 0z" fill="#7d1f2b"/>`:m==='worry'?`<path d="M${-w} ${y+2}q${w/2} -5 ${w} 0t${w} 0" fill="none" stroke="#2b1520" stroke-width="3" stroke-linecap="round"/>`:`<ellipse cy="${y+2}" rx="${w*.7}" ry="7" fill="#7d1f2b"/>`;
+const SK=[['#8296c4','#6a7dab'],['#7fae3f','#64902c'],['#ece6da','#cfc6b6'],['#8f5d3b','#70452a'],['#9a6240','#7a4a2e'],['#7d8a9e','#636f83'],
+['#f7f3ec','#d9d2c6'],['#f4a3b0','#dd8494'],['#b06a38','#8f5228'],['#c4502e','#a13d20'],['#f59a2d','#d97f17'],['#9aa0a6','#7b8188']];
+/* các con vật (từ con thứ 3): [màu bụng, màu áo/khăn, phần sau đầu, màu đầu, phần mặt, miệng y] */
+const K='#2b1520',two=f=>f(-1)+f(1),el=(x,y,a,b,c,e='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${c}" ${e}/>`,pa=(d,c)=>`<path d="${d}" fill="${c}"/>`,ln=(d,c,w=3)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`,
+nose=(y,c=K)=>pa(`M-6 ${y-3}Q0 ${y-6} 6 ${y-3}Q4 ${y+4} 0 ${y+4}T-6 ${y-3}z`,c),
+tri=(c,i)=>two(d=>pa(`M${d*30} -116L${d*29} -151 ${d*5} -139z`,c)+pa(`M${d*26} -124L${d*25} -143 ${d*12} -136z`,i)),
+stripes=c=>ln('M0 -143v10M-9 -141l2 8M9 -141l-2 8',c,4)+two(d=>ln(`M${d*30} -110l${-d*9} 2M${d*28} -101l${-d*8} -1`,c,4)),
+Z=[
+['#fff','#e2433f',two(d=>ln(`M${d*10} -140Q${d*16} -168 ${d*36} -158`,'#8a6a4a',8)+el(d*38,-112,13,7,'#cfc6b6',`transform="rotate(${d*22} ${d*38} -112)"`)),'#ece6da',el(0,-100,15,12,'#fff')+pa('M-8 -90Q0 -58 8 -90z','#cfc6b6')+nose(-106,'#c98a8a'),-96],
+['#d9a878','#0d7f86',two(d=>el(d*24,-138,12,12,'#70452a')+el(d*24,-138,6,6,'#d9a878')),'#8f5d3b',el(0,-101,17,13,'#d9a878')+nose(-108),-97],
+['#eec39a','#ffd23f',two(d=>el(d*32,-116,12,13,'#7a4a2e')+el(d*32,-116,7,8,'#eec39a')),'#9a6240',two(d=>el(d*10,-119,13,14,'#eec39a'))+el(0,-100,20,14,'#eec39a')+two(d=>el(d*3,-106,1.8,1.8,K)),-97],
+['#e6ebf2','#e2433f',tri('#636f83','#3f4858'),'#7d8a9e',two(d=>pa(`M0 -104Q${d*12} -114 ${d*31} -106L${d*36} -92 ${d*25} -92Q${d*16} -83 0 -83z`,'#e6ebf2'))+nose(-105),-96],
+['#f6c1c4','#0d7f86',two(d=>ln(`M${d*15} -138Q${d*20} -152 ${d*12} -157`,'#d8b98a',8)+el(d*37,-122,13,8,'#3d3a45',`transform="rotate(${d*-14} ${d*37} -122)"`)),'#f7f3ec',pa('M4 -145Q32 -144 31 -112Q18 -100 6 -112Q0 -130 4 -145z','#3d3a45')+el(0,-98,22,14,'#f6c1c4')+two(d=>el(d*8,-102,3,3.500,'#7d1f2b')),-92],
+['#ffd0d7','#0d7f86',two(d=>pa(`M${d*28} -122L${d*31} -150 ${d*8} -140z`,'#dd8494')),'#f4a3b0',el(0,-105,13,9,'#dd8494')+two(d=>el(d*4.500,-105,2.200,3.500,'#7d1f2b')+el(d*22,-104,5,4,'#ee8090')),-93],
+['#e0b184','#ffd23f',two(d=>pa(`M${d*8} -138L${d*20} -160 ${d*27} -132z`,'#8f5228'))+pa('M-26 -138Q-46 -110 -34 -74L-22 -86z','#4a2a18'),'#b06a38',pa('M-14 -144Q0 -164 13 -145Q8 -128 -3 -126Q-4 -138 -14 -144z','#4a2a18')+pa('M-4 -126h8l3 24h-14z','#fff6e3')+el(0,-96,20,16,'#e0b184')+two(d=>el(d*8,-101,3,4,K)),-91],
+['#f0b65c','#ffd23f',pa('M-14 -136Q-20 -156 -8 -152Q-4 -166 4 -153Q18 -160 14 -136z','#e2333a'),'#c4502e',pa('M-9 -109L0 -97 9 -109Q0 -116 -9 -109z','#ffc02e')+el(-5,-91,5,8,'#e2333a')+el(5,-91,5,8,'#e2333a'),null],
+['#fff2d6','#0d7f86',two(d=>el(d*24,-138,11,11,'#d97f17')+el(d*24,-138,6,6,'#fff2d6')),'#f59a2d',stripes('#3a1f2b')+two(d=>el(d*7,-101,10,8,'#fff'))+nose(-106,'#e2737f'),-98],
+['#fff','#e2433f',tri('#7b8188','#f2a9b4'),'#9aa0a6',stripes('#5f656b')+two(d=>el(d*7,-101,9,7,'#fff')+ln(`M${d*17} -103l${d*18} -3M${d*17} -99l${d*18} 3`,'#fff',2))+nose(-106,'#e2737f'),-98]];
+/* ---- Tư thế: mỗi con đỡ tháp một kiểu. T = thân + đầu, s = độ nghiêng, tấm ván ở y≈-160 ---- */
+const foot=(x,y,c,q=0)=>`<path d="M-16 0q0-13 15-13t17 13z" fill="${c}" transform="translate(${x} ${y}) rotate(${q})"/>`,
+hand=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="10.500" fill="${c}"/>`,
+hips=(a,b)=>ln('M-24 -74Q-66 -64 -33 -44',a,16)+ln('M24 -74Q66 -64 33 -44',b,16),
+wings=(d,a,b)=>`<g>${pa(d,a)}</g><g transform="scale(-1 1)">${pa(d,b)}</g>`, // cánh gà: vẽ một bên, lật sang bên kia
+YL='#ffb02e',stand=(T,a,b,f,s)=>f===YL?ln('M-12 -34v26M12 -34v26',YL,9)+foot(-14,0,f)+foot(14,0,f)+wings('M20 -86Q66 -98 58 -150L50 -163 45 -147 37 -157 36 -138 28 -143Q42 -106 20 -60z',b,b)+T:ln('M-17 -34v24',b,22)+ln('M17 -34v24',b,22)+foot(-20,0,f)+foot(20,0,f)+two(d=>ln(`M${d*24} -74Q${d*74} -92 ${d*52} ${-160+d*s*52}`,d>0?b:a,17)+hand(d*52,-162+d*s*52,d>0?b:a))+T,
+trunk=(d,c)=>ln(d,c,14);
+const POSE=[
+ (T,a,b,f)=>ln('M-17 -34v24M17 -34v24',a,22)+foot(-21,0,b)+foot(21,0,b)+hips(a,b)+T+trunk('M0 -103Q-4 -80 -26 -86Q-70 -100 -56 -138Q-48 -158 -4 -155',b)+hand(-2,-156,b), // voi: đỡ bằng vòi
+ (T,a,b)=>two(d=>foot(d*50,0,b)+el(d*40,-26,27,20,b,`transform="rotate(${d*-28} ${d*40} -26)"`)+el(d*41,-29,21,14,a,`transform="rotate(${d*-28} ${d*41} -29)"`))+`<g transform="translate(0 10)">${T}</g>`+two(d=>ln(`M${d*33} -62Q${d*66} -66 ${d*50} -42`,d>0?b:a,14)+hand(d*48,-40,d>0?b:a))+el(0,-86,15,9,'#7d1f2b')+ln('M0 -84Q-7 -120 0 -152','#ff7f96',12)+ln('M0 -86Q-5 -118 0 -146','#e2607a',3)+el(0,-156,19,6,'#ff7f96'), // ếch: ngồi xổm, đỡ bằng lưỡi
+ (T,a,b)=>ln('M-8 -34L-2 -10',b,20)+foot(-3,0,'#6b5a4a')+ln('M14 -34Q48 -36 40 -14',a,19)+foot(43,-6,'#6b5a4a',20)+T+ln('M-28 -72Q-46 -50 12 -50',b,14)+ln('M28 -72Q46 -48 -10 -44',a,14)+hand(-12,-44,a), // dê: đỡ bằng sừng, khoanh tay
+ (T,a,b,f,s)=>`<circle cy="-21" r="22" fill="#e2433f"/>`+pa('M-22 -21Q0 -34 22 -21Q0 -8 -22 -21z','#ffd23f')+`<g transform="translate(0 -40) scale(.76)">${stand(T,a,b,f,s)}</g>`, // gấu: đứng trên bóng
+ (T,a,b,f,s)=>ln('M10 -118Q64 -128 56 -96T84 -84',b,8)+`<g transform="translate(0 -159) scale(1 -1)">${stand(T,a,b,f,0)}</g>`, // khỉ: trồng chuối
+ (T,a,b)=>ln('M-4 -34v24',b,20)+foot(-6,0,a)+ln('M14 -36Q60 -34 10 -18',a,18)+two(d=>ln(`M${d*24} -74Q${d*92} -104 ${d*7} -156`,d>0?b:a,15)+hand(d*6,-156,d>0?b:a))+T, // sói: yoga
+ (T,a,b)=>ln('M0 -34v24',b,18)+foot(0,0,'#5b4636')+ln('M10 -36L70 -58',a,18)+foot(78,-61,'#5b4636',-110)+ln('M-24 -74Q-96 -112 -5 -156',a,15)+hand(-3,-156,a)+ln('M24 -74Q62 -76 74 -112',b,15)+hand(75,-114,b)+T, // bò: múa ba lê
+ (T,a,b,f,s)=>two(d=>ln(`M${d*16} -14L${d*66} -10`,d>0?b:a,21)+foot(d*80,-13,b,-d*90)+ln(`M${d*24} -50Q${d*82} -76 ${d*46} ${-158+d*s*46}`,d>0?b:a,16)+hand(d*46,-160+d*s*46,d>0?b:a))+`<g transform="translate(0 23)">${T}</g>`, // heo: xoạc chân
+ (T,a,b)=>ln('M14 -34L-12 -10',b,19)+foot(-18,0,'#4a2a18')+ln('M-14 -34L12 -10',a,19)+foot(18,0,'#4a2a18')+hips(a,b)+T, // ngựa: đội bằng đầu, bắt chéo chân
+ (T,a,b)=>ln('M-6 -34v26',"#ffb02e",9)+foot(-6,0,'#ffb02e')+ln('M16 -36Q92 -60 48 -146',"#ffb02e",10)+foot(46,-159,'#ffb02e',180)+pa('M-24 -80Q-66 -100 -88 -74L-74 -72 -78 -58 -62 -60 -62 -46 -26 -52z',b)+pa('M24 -80Q56 -84 66 -56L52 -58 50 -44 28 -50z',b)+T, // gà: đá chân lên
+ (T,a,b)=>ln('M-14 -34L-34 -10',b,21)+foot(-39,0,a)+ln('M14 -34L34 -10',b,21)+foot(39,0,a)+ln('M24 -74Q98 -112 8 -150',b,16)+hand(8,-148,b)+ln('M3 -148v-9',b,7)+ln('M-24 -72Q-78 -60 -66 -96',a,17)+hand(-65,-99,a)+el(-52,-76,9,7,a)+T, // hổ: một ngón tay
+ (T,a,b,f,s)=>ln('M-14 -40Q-74 -20 -62 -60T-84 -86',b,8)+ln('M0 -34v24',b,19)+foot(-2,0,a)+ln('M12 -36Q60 -30 58 -60',a,17)+foot(60,-66,b,-20)+two(d=>ln(`M${d*24} -74Q${d*74} -92 ${d*44} ${-158+d*s*44}`,d>0?b:a,15)+hand(d*44,-160+d*s*44,d>0?b:a))+T]; // mèo: một chân
+// quần: [màu, màu hoa văn, kiểu 0 chấm bi / 1 sọc / 2 trái tim]; bò mặc váy
+const PT=[['#e2433f','#fff',0],['#2f6fc4','#fff',2],['#7b4bb0','#ffd23f',0],['#ffd23f','#e2433f',2],['#e2433f','#fff',1],['#ee7f35','#fff',0],0,['#2f6fc4','#fff',0],['#e2433f','#ffd23f',2],['#2f6fc4','#ffd23f',1],['#7b4bb0','#fff',2],['#ffd23f','#2f6fc4',1]];
+function pants(k){if(!PT[k])return pa('M-34 -46Q-62 -30 -52 -22L-36 -28 -20 -18 0 -26 20 -18 36 -28 52 -22Q62 -30 34 -46Q0 -34 -34 -46z','#ff9db5')+ln('M-33 -45Q0 -34 33 -45','#e2607a',4);
+  const[c,q,w]=PT[k],pts=[[-24,-36],[-8,-31],[8,-31],[24,-36],[-16,-24],[16,-24],[0,-21]];
+  return`<g${k===1?' transform="translate(0 1) scale(1.18 1)"':''}>`+pa('M-35 -50Q0 -40 35 -50L37 -20Q28 -12 6 -14L0 -24 -6 -14Q-28 -12 -37 -20z',c)+(w===1?[-26,-15,-5,6,16,27].map(x=>ln(`M${x} ${-42+(26-Math.abs(x))*.12}L${x*1.05} ${Math.abs(x)<8?-27:-17}`,q,3)).join(''):pts.slice(0,6).map(([x,y])=>w?pa(`M${x} ${y+4}q-9 -6 -4 -9q3 -1 4 2q1 -3 4 -2q5 3 -4 9z`,q):el(x,y,2.800,2.800,q)).join(''))+ln('M-34 -48Q0 -38 34 -48',q,3.500)+'</g>'}
+// mất quần: khép gối, tay che lại; con nào đỡ bằng vòi, lưỡi, sừng, đầu thì che cả hai tay
+function cover(k,T,a,b,f){const free=[0,1,2,8,9].includes(k),up=ln('M-24 -74Q-98 -112 -5 -156',a,16)+hand(-3,-156,a),
+  leg=k===9?'#ffb02e':b,w=k===9?9:20,chk=two(d=>el(d*(k===1?33:21),-105,7,4.500,'#ff5a7a','opacity=".65"'));
+  return ln('M-17 -36L-8 -20 -19 -8M17 -36L8 -20 19 -8',leg,w)+foot(-22,0,f)+foot(22,0,f)+(free?'':up)+T+chk+
+   (k===0?trunk('M0 -103Q-4 -80 -26 -86Q-70 -100 -56 -138Q-48 -158 -4 -155',b)+hand(-2,-156,b):k===1?ln('M0 -96Q-7 -124 0 -152','#ff7f96',12)+el(0,-156,19,6,'#ff7f96'):'')+
+   (k===9?wings('M20 -84Q66 -74 50 -42Q34 -18 -8 -20L1 -29 -10 -32 2 -40 -7 -45Q18 -48 24 -62z',b,b)+ln('M40 -44Q24 -32 8 -31M-40 -44Q-24 -32 -8 -31','#7f2f17',2.500):'')+
+   (k===9?'':(free?ln('M-28 -72Q-54 -52 -9 -34',a,14):'')+ln('M28 -72Q54 -52 8 -34',b,14)+hand(-7,-32,free?a:b)+hand(7,-32,b))}
+let LK=0; // hướng nhìn: -1 trái, 1 phải
+const march=(T,a,b,f,d)=>f===YL?stand(T,a,b,f,0):ln(`M${-d*10} -34L${-d*20} -9`,b,21)+foot(-d*23,0,b)+ln(`M${d*12} -34L${d*18} -9`,a,21)+foot(d*20,0,f)+ln(`M${-d*24} -74Q${-d*62} -64 ${-d*34} -46`,b,16)+T+ln(`M${d*24} -74Q${d*50} -78 ${d*66} -112`,a,16)+hand(d*67,-114,a);
+function bust(k,m){return chr(k,m,0,'bust')}
+function chr(k,m,tilt=0,how=''){ // how: '' = tư thế riêng, 'plain' = đứng thường, 'bust' = chỉ thân và đầu
+  const[a,b]=SK[k],s=Math.sin(tilt*Math.PI/180),f=k===9?'#ffb02e':a;let T='';
+  if(k===0)T=`<path d="M-34 -36Q-38 -88 0 -90T34 -36Q0 -18 -34 -36z" fill="${a}"/>
+   <ellipse cx="-37" cy="-112" rx="22" ry="27" fill="${b}"/><ellipse cx="37" cy="-112" rx="22" ry="27" fill="${b}"/><ellipse cx="-37" cy="-110" rx="12" ry="17" fill="#f2a9b4"/><ellipse cx="37" cy="-110" rx="12" ry="17" fill="#f2a9b4"/>
+   <circle cy="-114" r="32" fill="${a}"/><path d="M-13 -96q-6 12 0 14M13 -96q6 12 0 14" stroke="#fff6e3" stroke-width="6" stroke-linecap="round" fill="none"/>`+(how?trunk('M0 -104Q-2 -70 16 -70T28 -80',b):'')+face(m,14,-118,6.5);
+  if(k===1)T=`<path d="M-42 -30Q-46 -88 0 -88T42 -30Q0 -12 -42 -30z" fill="${a}"/><path d="M-27 -30Q-30 -72 0 -72T27 -30Q0 -18 -27 -30z" fill="#f3e6a8"/>
+   <circle cx="-21" cy="-130" r="14" fill="${a}"/><circle cx="21" cy="-130" r="14" fill="${a}"/><ellipse cy="-106" rx="44" ry="27" fill="${a}"/><path d="M-42 -98Q0 -84 42 -98Q34 -78 0 -78T-42 -98z" fill="#f3e6a8"/>
+   <circle cx="-32" cy="-112" r="4" fill="${b}"/><circle cx="30" cy="-114" r="5" fill="${b}"/><circle cx="4" cy="-122" r="3.5" fill="${b}"/>`+face(m,21,-131,8)+mouth(m,-100,17);
+  if(k>1){const[be,sc,back,hd,fr,my]=Z[k-2];
+   T=pa('M-34 -34Q-38 -88 0 -88T34 -34Q0 -14 -34 -34z',a)+pa('M-22 -32Q-25 -76 0 -76T22 -32Q0 -18 -22 -32z',be)+back+`<circle cy="-114" r="31" fill="${hd}"/>`+pa('M-25 -92Q0 -76 25 -92L27 -82Q0 -66 -27 -82z',sc)+pa('M12 -80l14 -3 2 22 -12 -4z',sc)+`<g transform="translate(${LK*7} ${LK?-2:0})">`+fr+face(m,12,-119,6)+(my===null?'':mouth(m,my,6))+'</g>'}
+  if(how==='bust')return T;const bare=G?.bare;if(!bare)T+=pants(k);
+  return `<ellipse cy="1" rx="${k===1&&!how&&!G?.bare?74:58}" ry="7" fill="#2b152040"/>`+(how==='march'?march(T,a,b,f,LK||1):how?stand(T,a,b,f,s):bare?cover(k,T,a,b,f):POSE[k](T,a,b,f,s))}
+
+/* ---- Gạch ---- */
+const BW=46,BH=39,TONE=['','#ffe0a3','#fbd08a','#f5bd70','#eaa75a','#dc9049','#ca783b','#b36230','#994e27'];
+function brick(b,x,y,rem,cls=''){const dk=b.w>5;
+  return`<g class="brk"><g class="${cls}"><rect x="${x+1}" y="${y+1}" width="${BW-2}" height="${BH-2}" rx="6" fill="${TONE[b.w]}"/><path d="M${x+3} ${y+BH-8}h${BW-6}v3q0 4-4 4h${-(BW-14)}q-4 0-4-4z" fill="#3a1f2b30"/><path d="M${x+7} ${y+5}h${BW-14}" stroke="#fff7" stroke-width="3" stroke-linecap="round"/>`+
+  (b.cap?`<path d="M${x+4} ${y+12}l9 6-5 7 9 10" fill="none" stroke="#3a1f2b" stroke-width="2"/>`:'')+
+  `<text x="${x+BW/2-(b.cap?5:0)}" y="${y+28}" text-anchor="middle" font-size="24" font-weight="800" fill="${dk?'#fff':'#3a1f2b'}">${b.w}</text>`+
+  (b.cap?`<circle cx="${x+BW-10}" cy="${y+12}" r="10" fill="#e2433f"/><text x="${x+BW-10}" y="${y+17}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">${rem??b.cap}</text>`:'')+'</g></g>'}
+
+/* ---- Âm thanh ---- */
+function snd(k){if(!P.sv)return;try{ac();
+  const N={put:[[150,0,.12]],pick:[[520,0,.05]],win:[[523,0,.15],[659,.13,.15],[784,.26,.15],[1047,.39,.35]]}[k];
+  for(const[f,d,l]of N){const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+d;o.type=k==='win'?'sine':'triangle';o.frequency.setValueAtTime(f,s);if(k!=='win')o.frequency.exponentialRampToValueAtTime(f*.6,s+l);g.gain.setValueAtTime(.001,s);g.gain.linearRampToValueAtTime(.16,s+.012);g.gain.exponentialRampToValueAtTime(.001,s+l);o.connect(g).connect(FX);o.start(s);o.stop(s+l)}}catch{}}
+
+/* ---- Trạng thái ván ---- */
+const lv=()=>LEVELS[G.lv];
+function board(){let st=fresh(lv().half),fail=null;const cap={},cells=[];
+  G.put.forEach((c,i)=>{const row=st.h[c],r=step(st,G.seq[i],c,lv(),i===G.put.length-1?G.wind:0);st=r.st;fail=r.fail;cells.push({c,row,i})});
+  cells.forEach(q=>{const b=G.seq[q.i];if(b.cap)cap[q.i]=b.cap-cells.reduce((a,z)=>a+(z.c===q.c&&z.row>q.row?G.seq[z.i].w:0),0)});
+  return{st,fail,cells,cap,T:st.T+G.wind}}
+function start(n,seq){G={lv:n,seq:seq||make(LEVELS[n]),put:[],undo:3,hint:3,saved:false,wind:0,idle:0};P.lv=n;tab=wOf(n);keep();sel=glow=-1;busy=false;cur=0;$('ov').hidden=true;show();if(P.sv){load(CH[P.ch][2]+'-cry');load(CH[P.ch][2]+'-win')}if(!P.seen){P.seen=true;keep();rules()}}
+function show(){document.documentElement.lang=P.lang;document.title=t('title');
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  if(!G)P.lv=Math.min(P.lv,top_());scene(G?wOf(G.lv):0);air();$('home').hidden=!!G;$('game').hidden=!G;G?draw():home()}
+const FUR=[['#ffc83d','<path d="M2 3l9-2 4 8-7 5-7-4zM18 2l8 1 1 9-8 1-3-6zM5 18l8-3 5 7-6 6-8-2zM21 16l7-1 0 10-6 3-3-6z" fill="#a8581f"/>'],
+ ['#fff','<path d="M-2 5Q8 0 14 6T32 4V9Q20 14 13 10T-2 11zM-2 19Q7 14 16 20T32 18V23Q20 27 14 24T-2 25z" fill="#2b1520"/>'],
+ ['#ff8f2b','<path d="M-2 3Q9 4 13 9Q6 9 -2 7zM32 10Q20 10 15 16Q23 17 32 14zM-2 18Q9 18 14 24Q6 25 -2 22z" fill="#2b1520"/>'],
+ ['#7fc241','<circle cx="7" cy="7" r="4.500" fill="#4c8f2a"/><circle cx="22" cy="14" r="5.500" fill="#4c8f2a"/><circle cx="9" cy="23" r="3.500" fill="#4c8f2a"/>'],
+ ['#ff9db5','<path d="M7 11q-8-5-4-8q3-1 4 2q1-3 4-2q4 3-4 8zM22 26q-8-5-4-8q3-1 4 2q1-3 4-2q4 3-4 8z" fill="#e2433f"/>'],
+ ['#f0c27a','<g fill="none" stroke="#6b3d1c" stroke-width="3.500" stroke-linecap="round"><path d="M4 9a4 4 0 1 1 6 1M19 6a4 4 0 1 1 4 6M7 24a4 4 0 1 1 7-1M23 24a3.500 3.500 0 1 1 3-4"/></g>'],
+ ['#fff','<path d="M1 4Q9-2 13 5T8 14Q-3 13 1 4zM20 14q9-4 10 4t-8 9q-8-5-2-13z" fill="#3d3a45"/>'],
+ ['#6fb7e8','<path d="M0 8q7-6 14 0t16 0M0 22q7-6 14 0t16 0" stroke="#2f6fc4" stroke-width="4" fill="none"/>']];
+const leaf=(x,y,q,k=1,c='#4c9a3a')=>`<g transform="translate(${x} ${y}) rotate(${q}) scale(${k})"><path d="M0 0Q12 -16 40 -8Q26 12 0 0z" fill="${c}"/><path d="M2 0Q18 -5 34 -7" stroke="#2f6d2a" stroke-width="2" fill="none"/></g>`;
+function logo(){const W=P.lang==='vi'?['ĐỘI','KIM TỰ THÁP']:['PYRAMID','PORTER'],Z0=P.lang==='vi'?[74,64]:[70,70];
+  let n=0;const line=(w,y,z,mode)=>{let q=n;const g=[...w].map((ch,i)=>{if(ch===' ')return'<tspan> </tspan>';const f=q++%8;return`<tspan dy="${i?(i%2?-7:7):0}" rotate="${i%2?5:-5}" ${mode===2?`fill="url(#fur${f})"`:''}>${ch}</tspan>`}).join('');
+    return`<text class="ln" x="200" y="${y}" font-size="${z}" text-anchor="middle" letter-spacing="2" ${mode===0?'fill="#3a1f2b" stroke="#3a1f2b" stroke-width="17" stroke-linejoin="round"':mode===1?'fill="#fff6e3" stroke="#fff6e3" stroke-width="9" stroke-linejoin="round"':'stroke="#3a1f2b" stroke-width="1.500"'}>${g}</text>`};
+  const both=m=>{n=0;const a=line(W[0],78,Z0[0],m);n=W[0].length;return a+line(W[1],152,Z0[1],m)};
+  $('logo').setAttribute('aria-label',t('title'));
+  const pk=(k,x,y,z,q)=>`<g transform="translate(${x} ${y}) rotate(${q}) scale(${z})"><g transform="translate(0 86)">${bust(k,'happy')}</g></g>`,x0=P.lang==='vi'?[112,290]:[34,366];
+  $('logo').innerHTML=`<defs>${FUR.map(([c,d],i)=>`<pattern id="fur${i}" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M0 0h30v30H0z" fill="${c}"/>${d}</pattern>`).join('')}</defs>`
+   +(P.lang==='vi'?pk(4,x0[0],66,.62,-10)+pk(10,x0[1],66,.62,10):'')
+   +leaf(26,112,200,1.1)+leaf(24,112,240,1,'#6bb544')+leaf(376,112,-20,1.1)+leaf(376,112,-62,1,'#6bb544')+leaf(30,160,160,.9,'#6bb544')+leaf(372,160,20,.9)
+   +both(0)+both(1)+both(2);
+  // co chữ cho vừa khung, vì mỗi máy có thể dùng phông khác nhau
+  const L=[...$('logo').querySelectorAll('.ln')];for(const e of L){const w=e.getComputedTextLength(),z=+e.getAttribute('font-size');if(w>352)e.setAttribute('font-size',z*352/w)}}
+function home(){logo();
+  const step=(i)=>{const w=300-i*38,y=300-i*30;return`<path d="M${200-w/2} ${y}h${w}v-30h${-w}z" fill="#f3c06a"/><path d="M200 ${y}h${w/2}v-30h${-w/2}z" fill="#dc9a4a"/><path d="M${200-w/2} ${y-30}h${w}" stroke="#ffe3a3" stroke-width="4"/><path d="M${200-w/2} ${y}h${w}" stroke="#a8662c" stroke-width="2"/>${Array.from({length:Math.floor(w/38)},(_,j)=>`<path d="M${200-w/2+(j+.5+(i%2)*.5)*38} ${y}v-28" stroke="#a8662c88" stroke-width="2"/>`).join('')}`};
+  const rays=`<defs><radialGradient id="ray" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="165"><stop offset=".2" stop-color="#fff3b0" stop-opacity=".75"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient></defs><g transform="translate(200 62)"><g class="rays">${Array.from({length:12},(_,i)=>`<path d="M0 0L-15 -165H15z" fill="url(#ray)" transform="rotate(${i*30})"/>`).join('')}</g></g>`;
+  const top=`<path d="M167 90L200 38 233 90z" fill="#ffd23f"/><path d="M200 38L233 90H206z" fill="#e0a91e"/><path d="M200 42V-6" stroke="#7a4423" stroke-width="5" stroke-linecap="round"/><path d="M202 -6Q222 -16 238 -4T268 -6L258 9 268 24Q252 32 236 24T202 26z" fill="#7b4bb0"/><g fill="#fff6e3"><ellipse cx="231" cy="14" rx="8" ry="6"/><circle cx="221" cy="6" r="3.200"/><circle cx="227.500" cy="1" r="3.200"/><circle cx="235" cy="1.500" r="3.200"/><circle cx="241" cy="7" r="3.200"/></g>`;
+  const o=CH.map((_,i)=>i).filter(i=>i!==P.ch),
+   spot=[[34,322,.4],[84,330,.4],[134,324,.4],[266,324,.4],[316,330,.4],[366,322,.4],[30,392,.54],[92,384,.54],[308,384,.54],[370,392,.54],[146,362,.42]];
+  const one=(k,x,y,z,i,h='march')=>{LK=x<190?1:x>210?-1:0;const g=`<g transform="translate(${x} ${y}) scale(${z})"><g class="hop" style="animation-delay:${-i*.37}s">${chr(k,LK?'ok':'happy',0,h)}</g></g>`;LK=0;return g};
+  $('party').innerHTML=rays+Array.from({length:7},(_,i)=>step(i)).join('')+top+o.map((k,i)=>[k,...spot[i],i]).sort((a,b)=>a[2]-b[2]).map(a=>one(...a)).join('')+one(P.ch,200,412,.74,5,'plain');
+  $('play').textContent=`${t('play')} ${t('lvl').toLowerCase()} ${P.lv+1}`}
+// khóa màn: qua hết các màn trước mới mở màn sau
+const top_=()=>{if(P.all)return LEVELS.length-1;let i=0;while(P.done.includes(i))i++;return Math.min(i,LEVELS.length-1)};
+const LOCK='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#8a7a66" stroke-width="3"/><rect x="4" y="10.500" width="16" height="11" rx="3" fill="#8a7a66"/></svg>';
+function chars(){shown=null;card(`<h2>${t('mc')}</h2><div id="chars">${CH.map((c,i)=>`<button data-c="${i}" aria-pressed="${i===P.ch}"><svg viewBox="-58 -168 116 98" aria-hidden="true">${bust(i,i===P.ch?'happy':'ok')}</svg>${c[P.lang==='vi'?0:1]}</button>`).join('')}</div>${bt('mhome','fin','main')}`)}
+function lvlCard(){shown=null;const mx=top_();card(`<h2>${t('ml')}</h2><div id="tabs">${WORLD.map((w,i)=>`<button data-w="${i}" aria-pressed="${i===tab}">${w[P.lang]}<br>${i*10+1}–${i*10+10}</button>`).join('')}</div>
+  <div id="lv">${LEVELS.slice(tab*10,tab*10+10).map((_,j)=>{const i=tab*10+j,k=i>mx;return`<button data-l="${i}" ${k?'disabled':''} class="${i===P.lv?'cur':P.done.includes(i)&&!k?'done':''}" aria-label="${t('lvl')} ${i+1}${k?' '+t('lock'):''}">${k?LOCK:i+1}</button>`}).join('')}</div><p>${t('ltip')}</p>${bt('mhome','bk','main')}`)}
+let B;
+const mood=()=>{const r=Math.abs(B.T)/lv().L;return r>.8?'panic':r>.45||G.bare?'worry':'ok'};
+function pose(a,m){$('tilt').setAttribute('transform',`rotate(${a} 200 332)`);$('who').innerHTML=chr(P.ch,m||mood(),a)}
+function draw(drop){B=board();const{half,L}=lv(),n=G.put.length,b=G.seq[n],T=B.T,x0=c=>200+(c-half)*BW-BW/2;
+  $('ttl').textContent=`${t('lvl')} ${G.lv+1}`;
+  const mini=(q,s)=>q?`<svg width="${BW*s}" height="${BH*s}" viewBox="0 0 ${BW} ${BH}">${brick(q,0,0)}</svg>`:'';
+  $('queue').innerHTML=mini(b,1.15)+(G.seq[n+1]?`<div>${t('next')}${mini(G.seq[n+1],.72)}</div>`:'');$('left').textContent=b?t('rest')(G.seq.length-n):'';
+  let l=0,r=0;B.cells.forEach(q=>{const v=G.seq[q.i].w*(q.c-half);v<0?l-=v:r+=v});
+  $('ml').textContent=`${t('L')} ${l}`;$('mr').textContent=`${t('R')} ${r}`;$('mm').textContent=`${t('lim')} ${Math.abs(T)}/${L}`;$('wt').hidden=!G.wind;$('wt').textContent=`${tw('wind')} ${G.wind<0?'←':'→'} ${Math.abs(G.wind)}`;$('pin').style.left=50+Math.max(-1,Math.min(1,T/L))*46+'%';
+  $('undo').textContent=`${t('undo')} (${G.undo})`;$('undo').disabled=!n||!G.undo||busy;$('hint').textContent=`${t('hint')} (${G.hint})`;$('hint').disabled=!G.hint||busy||!b;
+  const w=(2*half+1)*BW;
+  const cols=B.st.h.map((h,c)=>{const mx=colMax(lv(),c),x=x0(c),dist=Math.abs(c-half);let s='';
+    for(let k=h;k<mx;k++)s+=`<rect class="slot" x="${x+2}" y="${322-(k+1)*BH+2}" width="${BW-4}" height="${BH-4}" rx="6" fill="${k===h&&glow===c?'#ffd23f':'#fff4'}" stroke="#fff" stroke-width="${k===h&&glow===c?3:1.5}" stroke-dasharray="5 4"/>`;
+    if(b&&sel===c&&h<mx)s+=`<g opacity=".85">${brick(b,x,322-(h+1)*BH)}<rect x="${x+1}" y="${322-(h+1)*BH+1}" width="${BW-2}" height="${BH-2}" rx="6" fill="none" stroke="#e2433f" stroke-width="3"/></g>`;
+    return{s,hit:h<mx&&b?`<rect class="col" data-col="${c}" tabindex="0" role="button" aria-label="${c<half?t('L'):c>half?t('R'):'0'} ${dist||''}" x="${x}" y="${322-mx*BH}" width="${BW}" height="${mx*BH+22}" fill="transparent"/>`:'',
+     num:`<text x="${x+BW/2}" y="338" text-anchor="middle" font-size="15" font-weight="800" fill="#fff6e3">${dist}</text>`}});
+  {const y=Math.min(100,322-lv().H[0]*BH-38);$('stage').setAttribute('viewBox',`0 ${y} 400 ${512-y}`)}
+  $('stage').innerHTML=`<g id="body"><g id="who" transform="translate(200 500)"></g></g><g id="tilt"><rect x="${200-w/2-8}" y="322" width="${w+16}" height="21" rx="8" fill="#7a4423"/><path d="M${200-w/2} 326h${w}" stroke="#a86a3c" stroke-width="3" stroke-linecap="round"/>${cols.map(c=>c.num).join('')}${cols.map(c=>c.s).join('')}<g id="bricks">${B.cells.map(q=>brick(G.seq[q.i],x0(q.c),322-(q.row+1)*BH,B.cap[q.i],drop&&q.i===n-1?'new':'')).join('')}</g>${wNow===2&&G.wind?(d=>{const n=Math.abs(G.wind),x=200+d*(w/2-4),q=20+n*7,h=9+n*8;return`<g class="new"><path d="M${x-q} 324Q${x-q*.8} ${322-h} ${x-q*.25} ${320-h}T${x+q*.6} ${322-h*.6}T${x+q} 324Q${x+q*.7} 330 ${x+q*.4} 325T${x-q*.1} 326T${x-q*.6} 325Q${x-q*.8} 327 ${x-q} 324z" fill="#fff" stroke="#c3d6ec" stroke-width="2"/></g>`})(Math.sign(G.wind)):''}${!b&&!B.fail?`<g class="new"><path d="M178 ${322-lv().H[0]*BH}l22 -34 22 34z" fill="#ffd23f"/><path d="M200 ${288-lv().H[0]*BH}l22 34h-14z" fill="#e0a91e"/></g>`:''}${busy?'':cols.map(c=>c.hit).join('')}</g>`;
+  const to=Math.max(-14,Math.min(14,T/L*13));cancelAnimationFrame(raf);
+  if(calm||busy)pose(busy?cur:cur=to);else{let v=0;const go=()=>{v=(v+(to-cur)*.09)*.8;cur+=v;if(Math.abs(to-cur)<.05&&Math.abs(v)<.05){cur=to;pose(cur);return}pose(cur);raf=requestAnimationFrame(go)};pose(cur);go()}
+  $('body').setAttribute('class',mood()==='panic'&&!busy&&b?'shake':'');
+  const m=mood();$('msg').className='';$('msg').textContent=glow>=0?t('mh'):sel>=0?t('m1'):m==='panic'?t('m3'):m==='worry'?t('m2'):n?t('bal'):t('m0')}
+/* ---- Gió sa mạc, tính bằng giây từ viên gạch trước: w báo, g các lần đẩy lệch, p bay quần, x sập (đếm ngược 10 giây cuối).
+ Các lần đẩy lệch không tự làm tháp đổ và không chặn hết đường thắng. ---- */
+const WT=[{w:15,g:[20],p:30,x:45},{w:20,g:[25,33],p:40,x:60},{w:30,g:[35,43,51],p:60,x:90}],wt=()=>WT[G.lv<2?0:G.lv<5?1:2];
+const air=(k=0,d=1)=>{const sn=wNow===2;$('wind').className=k?`w${k} ${d<0?'l':''} ${sn?'snow':''}`:'';$('bg').setAttribute('class',k&&sn&&!busy?'rum':'');if(!k){$('ava').className='';$('ava').innerHTML=''}},
+// tuyết lở: đợt tuyết tràn ngang màn hình, con vật ló đầu lên
+avalanche=d=>{const c=(n,y,h,f,q)=>Array.from({length:n},(_,i)=>`<circle cx="${i*600/(n-1)}" cy="${y+Math.sin(i*2.3+q)*h}" r="${52+(i*17+q*9)%26}" fill="${f}"/>`).join('');
+  $('ava').style.setProperty('--d',d);$('ava').innerHTML=`<svg viewBox="0 0 600 420" preserveAspectRatio="none"><g>${c(11,106,14,'#c3d6ec',1)}${c(10,140,14,'#e3edf8',4)}<path d="M0 110H600V420H0z" fill="#e3edf8"/></g></svg>`;
+  $('ava').insertAdjacentHTML('beforeend',`<svg viewBox="0 0 600 420" preserveAspectRatio="xMidYMax slice" style="position:absolute;inset:0"><g transform="translate(300 330) scale(1.35)"><g class="pop">${bust(P.ch,'dizzy')}</g></g>${c(12,300,14,'#fff',2)}<path d="M0 300H600V420H0z" fill="#fff"/><path d="M90 340q30-14 60 0M420 350q34-14 66 0M240 372q24-10 48 0" stroke="#c3d6ec" stroke-width="6" fill="none" stroke-linecap="round"/><g transform="translate(110 270) rotate(-38)"><path d="M-4 0h8v18h-8z" fill="#5a3b2e"/><path d="M-26 0L0 -58 26 0z" fill="#1f5a63"/></g></svg>`);$('ava').className='on'},still=()=>{G.wind=0;G.idle=0;G.dir=0;G.bare=false;air()};
+function whoosh(){if(P.sv)try{if(wNow===2){const c=ac(),q=c.sampleRate,n=q*2.2|0,b=c.createBuffer(1,n,q),d=b.getChannelData(0);let x=0,y=0,z=0,pk=0;
+    for(let i=0;i<n;i++){const u=i/n;x+=.03*(Math.random()*2-1-x);y+=.05*(x-y);z+=.004*(x-z);d[i]=(y-z)*Math.min(1,u*6)*(1-u)**1.3*(.75+.25*Math.sin(i/q*2*Math.PI*7));pk=Math.max(pk,Math.abs(d[i]))}
+    for(let i=0;i<n;i++)d[i]*=.6/pk;const o=c.createBufferSource();o.buffer=b;o.connect(FX);o.start();return}
+  const c=ac(),n=c.sampleRate*1.8|0,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let x=0,y=0;
+  for(let i=0;i<n;i++){const u=i/n,k=.02+.07*Math.sin(u*Math.PI);x+=k*(Math.random()*2-1-x);y+=k*(x-y);d[i]=y*Math.sin(u*Math.PI)**2*1.6}
+  const q=c.createBufferSource();q.buffer=b;q.connect(FX);q.start()}catch{}}
+function gust(){const n=G.put.length,{L}=lv(),mx=G.lv<2?1:G.lv<5?2:3,alive=!!solve(G.seq,n,B.st,lv(),G.wind)||solve.cut;
+  const can=d=>Math.abs(G.wind+d)<=mx&&Math.abs(B.st.T+G.wind+d)<=L&&(!alive||solve(G.seq,n,B.st,lv(),G.wind+d));
+  const d=can(G.dir)?G.dir:!G.wind&&can(-G.dir)?-G.dir:0;
+  if(!d){if(!G.wind){air();$('msg').className='';$('msg').textContent=tw('w2')}return}
+  G.wind+=d;G.dir=d;glow=-1;whoosh();draw();air(2,d);$('msg').textContent=tw('w1')(d,Math.abs(G.wind))}
+setInterval(()=>{if(!G||busy||!$('ov').hidden||document.hidden||!G.put.length||G.put.length>=G.seq.length)return;G.idle+=.5;
+  const q=wt(),i=G.idle,m=$('msg');
+  if(i===q.w){G.dir=Math.random()<.5?-1:1;air(1,G.dir);m.className='';m.textContent=tw('w0')}
+  else if(q.g.includes(i))gust();
+  else if(i===q.p){G.bare=true;whoosh();draw();air(2,G.dir);$('stage').insertAdjacentHTML('beforeend',`<g transform="translate(200 500)"><g class="fly" style="--d:${G.dir||1}">${wNow===2?'<circle cy="-32" r="40" fill="#fff"/><path d="M30 -58A40 40 0 0 1 -26 -4Q24 -6 30 -58z" fill="#c3d6ec"/>':''}${pants(P.ch)}</g></g>`);say('bare')}
+  else if(i>=q.x){G.dir=G.dir||1;busy=true;whoosh();draw();air(3,G.dir);if(wNow===2)avalanche(G.dir);lose({fail:'wind',T:G.dir})}
+  else if(i>=q.x-10&&i%1===0){if(i===q.x-10)whoosh();air(3,G.dir);m.className='hot';m.textContent=t('w3')(q.x-i,WORLD[wNow].st[P.lang])}
+},500);
+function pick(c){if(busy)return;if(sel!==c){sel=c;snd('pick');draw();document.querySelector(`[data-col="${c}"]`)?.focus();return}
+  G.put.push(c);sel=glow=-1;const r=board();
+  if(r.fail){busy=true;air();draw(true);lose(r);return}
+  still();if(G.put.length===G.seq.length){draw(true);busy=true;snd('win');if(!P.done.includes(G.lv))P.done.push(G.lv);keep();cancelAnimationFrame(raf);cur=B.st.T/lv().L*13;pose(cur,'happy');say('win');{const g=G;setTimeout(()=>G===g&&result('win'),3000)}}
+  else{snd('put');draw(true);const m=mood();if(m!=='ok')say(m)}}
+function lose(r){if(r.fail!=='wind')snd('put');say(r.fail);const dir=Math.sign(r.T)||1,crush=r.fail==='crush';
+  const g0=G;setTimeout(()=>{if(G!==g0)return;const go=calm?'none':'';
+    $('tilt').style.cssText=`transition:transform .9s ease-in;transform-origin:200px 332px`;
+    if(crush){$('tilt').removeAttribute('transform');$('tilt').style.transform='translateY(118px)';$('who').innerHTML=`<g transform="scale(1.45 .27)">${chr(P.ch,'dizzy',0,'plain')}</g>`}
+    else{$('tilt').removeAttribute('transform');$('tilt').style.transform=`translate(${dir*50}px,120px) rotate(${dir*24}deg)`;$('who').innerHTML=`<g transform="translate(${-dir*46} -26) rotate(${-dir*78})">${chr(P.ch,'dizzy',0,'plain')}</g>`}
+    document.querySelectorAll('#bricks .brk').forEach((e,i)=>{const row=B.cells[i].row,off=B.cells[i].c-lv().half;e.style.transform=crush?`translate(${off*7}px,${row*3}px)`:`translate(${dir*(row*26+10)}px,${row*20}px)`});
+  },250);{const g=G;setTimeout(()=>G===g&&result(r.fail),r.fail==='wind'&&wNow===2?3600:2400)}}
+function card(h){$('card').innerHTML=h;$('ov').hidden=false;$('card').querySelector('button')?.focus()}
+const bt=(a,k,c='')=>`<button class="btn ${c}" data-a="${a}">${t(k)}</button>`;
+let shown=null;
+function result(k){shown=k;const face=`<svg viewBox="-75 -176 150 186" height="150" aria-hidden="true">${chr(P.ch,k==='win'?'happy':'dizzy',0,'plain')}</svg>`;
+  if(k==='win'){const last=G.lv===LEVELS.length-1;card(`${face}<h2>${t('win')}</h2><p>${last?t('all'):G.lv%10===9?t('neww')(WORLD[wOf(G.lv+1)][P.lang]):t('winp')}</p>${last?'':bt('next','nx','main')}${bt('home','menu')}`)}
+  else card(`${face}<h2>${k==='wind'?tw('wind_'):t(k)}</h2>${said?`<p class="quote">“${said}”</p>`:''}<p>${k==='tilt'?t('tiltp')(B.T,lv().L):k==='wind'?tw('windp')(WORLD[wNow].st[P.lang]):t(k+'p')}</p>${G.saved?'':bt('save','save','main')}${bt('retry','retry',G.saved?'main':'')}${bt('home','menu')}`)}
+const vol=(id,k)=>`<label class="vol" for="${id}"><span>${t(k)}</span><output id="${id}o">${P[id]?P[id]+'%':t('mt')}</output><input type="range" id="${id}" min="0" max="100" step="5" value="${P[id]}"></label>`;
+function menu(){shown=null;const v=vol('mv','mus')+vol('sv','fx');
+  if(!G)return card(`<h2>Menu</h2><div class="list">${bt('chars','mc')}${bt('lvls','ml')}${bt('aud','aud')}${bt('lang','lg')}${bt('how2','how')}</div>${bt('close','bk','main')}`);
+  card(`<h2>${t('pause')}</h2>${bt('close','go','main')}<div class="two">${bt('again','again')}${bt('how','how')}${bt('home','menu')}</div>${v}`)}
+$('card').oninput=e=>{const i=e.target.id;if(i!=='mv'&&i!=='sv')return;P[i]=+e.target.value;$(i+'o').textContent=P[i]?P[i]+'%':t('mt');keep();ac();levels()};
+$('card').onchange=e=>{if(e.target.id==='sv')snd('put')};
+$('menu').onclick=$('menu0').onclick=menu;
+$('menu').innerHTML='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 3h4v14H4zM12 3h4v14h-4z" fill="#3a1f2b"/></svg>';$('menu').setAttribute('aria-label','Menu');
+$('hint').onclick=()=>A.hint();
+function rules(){shown='rules';card(`<h2>${t('how')}</h2><ul>${t('rules').map(r=>`<li>${r}</li>`).join('')}</ul>${bt('close','ok','main')}`)}
+const stAt=n=>{let s=fresh(lv().half);for(let i=0;i<n;i++)s=step(s,G.seq[i],G.put[i],lv()).st;return s};
+const A={next(){start(G.lv+1)},home(){if(G&&P.done.includes(G.lv)&&G.lv<LEVELS.length-1&&G.put.length===G.seq.length)P.lv=G.lv+1;G=null;keep();show()},retry(){start(G.lv,G.seq)},close(){},how(){rules()},how2(){rules()},chars(){chars()},lvls(){tab=wOf(P.lv);lvlCard()},mhome(){show();menu()},
+ lang(){P.lang=P.lang==='vi'?'en':'vi';keep();show();menu()},aud(){shown=null;card(`<h2>${t('aud')}</h2>${vol('mv','mus')}${vol('sv','fx')}${bt('mhome','fin','main')}`)},again(){if(!busy)start(G.lv,G.seq)},
+ hint(){if(busy||!G.hint)return;still();B=board();const s=solve(G.seq,G.put.length,B.st,lv(),G.wind);sel=-1;let c=s?.[0];
+  if(!s&&solve.cut)c=B.st.h.map((_,c)=>[c,step(B.st,G.seq[G.put.length],c,lv())]).filter(a=>a[1]&&!a[1].fail).sort((a,b)=>Math.abs(a[1].st.T)-Math.abs(b[1].st.T))[0]?.[0];
+  if(c==null){draw();$('msg').textContent=t('mx');return}G.hint--;glow=c;draw()},
+ save(){const blown=G.idle>=wt().x;G.saved=true;still();if(!blown)G.put.pop();for(let k=0;G.put.length&&!solve(G.seq,G.put.length,stAt(G.put.length),lv())&&!(solve.cut&&k>2);k++)G.put.pop();busy=false;sel=glow=-1;cur=0;draw()}};
+$('ov').onclick=e=>{const q=e.target.closest('[data-c],[data-w],[data-l]');
+  if(q){const d=q.dataset;if(d.c){P.ch=+d.c;keep();cry('win',.03);chars()}else if(d.w){tab=+d.w;lvlCard()}else if(!q.disabled){$('ov').hidden=true;start(+d.l)}return}
+  const a=e.target.closest('[data-a]')?.dataset.a;if(a){$('ov').hidden=true;shown=null;A[a]()}};
+$('stage').onclick=e=>{const c=e.target.closest('[data-col]');if(c)pick(+c.dataset.col)};
+$('stage').onkeydown=e=>{const c=e.target.closest('[data-col]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+c.dataset.col)}};
+$('play').onclick=()=>start(P.lv);
+let taps=0;$('logo').onclick=()=>{if(++taps>=7){taps=0;P.all=!P.all;P.lv=Math.min(P.lv,top_());keep();home();card(`<h2>${t(P.all?'un':'re')}</h2>${bt('close','ok','main')}`)}}; // CHỈ ĐỂ THỬ: chạm logo 7 lần để mở hết màn, bỏ trước khi đăng game
+document.fonts?.ready.then(()=>{if(!G)logo()});
+$('undo').onclick=()=>{if(busy||!G.undo||!G.put.length)return;G.undo--;G.put.pop();still();sel=glow=-1;draw()};
+const boot=d=>{if(d?.G)G={wind:0,idle:0,...d.G};sel=glow=-1;if(d?.shown==='rules'){show();rules()}else{show();if(G&&d?.shown){busy=true;result(d.shown)}else if(G){const r=board();if(r.fail){G.put.pop();draw()}}}};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({G,shown}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
